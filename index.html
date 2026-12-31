@@ -108,6 +108,30 @@ button.on,#controls button.on{background:var(--ink);color:white}
 <script type="module">
 import * as T from 'three';
 // Balance. Durations are simulation seconds; speeds are tiles per second.
+// Stage 1 • palette, painted surfaces and a single sun/sky lighting rig.
+const VISUALS={
+ // Values are sRGB swatches. Lighting and post-processing use linear color.
+ palette:{
+  plains:{land:['#acbf68','#afc36e','#b3c470','#adbf6b'],edge:'#708968',water:['#58babc','#55b8bb'],sun:'#ffe2ae',sky:'#fff4dc',tree:'#7fa453',road:'#534e49'},
+  river:{land:['#96b670','#99b971','#9cbb75','#98b773'],edge:'#5c8876',water:['#328fb6','#3794b8'],sun:'#ffe2ae',sky:'#fff4de',tree:'#529569',road:'#514d4b'},
+  snow:{land:['#e4e6ed','#e6e9f1','#e9ecf4','#e6e9ef'],edge:'#9faec2',water:['#96ccdf','#91c9df'],sun:'#ffc6a5',sky:'#ffe4e4',tree:'#eff4ff',road:'#535060'},
+  metro:{land:['#c0b9a2','#c3bca7','#c5bfa9','#c2bca6'],edge:'#807d83',water:['#64a4b9','#629ab5'],sun:'#ffcea0',sky:'#ffe4d5',tree:'#659971',road:'#4f494a'}
+ },
+ paint:{walls:'#fff0cd',roofs:['#b94829','#e1682c','#d99620','#c44e2e'],school:'#edb522',hospital:'#129e98',
+  curb:'#f7e4ba',rearSky:'#b6c1ed',nightSky:'#839ee2',nightBounce:'#6d749f',moon:'#779af3',sunset:'#ff8a4c'},
+ roughness:{paint:.69,roof:.64,vehicle:.47,glass:.32,grass:.94,water:.37,road:.86,foliage:.82},
+ // Sun location is constant to avoid sliding shadows on the short game days.
+ shadow:{resolution:2048,radius:2.45,extent:29,direction:[-31,22,17],bias:-.00012,normal:.012},
+ light:{dayKey:3.05,twilightKey:2.95,nightKey:.61,dayFill:1.55,nightFill:1.08,exposure:1.04,
+  windows:'#ffad4a',lamp:'#ffbb55',headlight:'#ffe5a0',glow:4.7},
+ finish:{ao:.56,aoRange:.26,bloom:.32,edgeBlur:1.45,grain:.037,grid:.26,maxPixels:2350000,samples:4}
+};
+// Only presentation timings. Simulation rate and clock are unchanged.
+const ANIMATION={
+ gridFade:.145, // real seconds for pointer feedback, also while paused
+ dawn:5,sunrise:7.7,sunset:17.2,dusk:20.3, // simulation hours
+ switchOn:{windows:.29,lamps:.45,headlights:.54},spread:.18
+};
 const CONFIG={
  unlock:150,size:40,initialRadius:6,growth:2,week:90,days:7,startHour:7,step:1/30,maxFrame:.25,
  roads:40,bonus:10,rewards:{road:25,light:2,ring:1,fast:10,expand:1},
@@ -150,11 +174,11 @@ const lakes=(x,z)=>[[16,16,2.1,1.5],[24,22,1.7,2.6],[10,27,4,2.7],[29,10,3.8,2.8
 const townStart=[['house',17,19],['house',22,21]];
 const MAPS=[
  {id:'plains',name:'Green Plains',difficulty:'Easy',description:'Link quiet villages around a little lake.',unlock:null,
- terrain:plains,colors:{land:['#a7d575','#abd87b','#b0d97a','#a6d575'],edge:'#81ac89',water:['#52c9cf','#45c0ce'],sun:'#ffefd0',sky:'#fffbee',tree:'#68b562',road:'#506073',accent:'#307955'},
+ terrain:plains,colors:{...VISUALS.palette.plains,accent:'#307955'},
  resources:{road:C.roads},spawn:{rate:1,lots:townStart},special:{intro:'Connect the + entrances. The meadow expands every week, but the lake always blocks roads.'},
  theme:'meadow',ambient:{hz:610,gain:.018,rate:.11,tone:810}},
  {id:'river',name:'River City',difficulty:'Medium',description:'Bridge a winding river between two banks.',unlock:{previous:'plains',trips:C.unlock},
- terrain:(x,z)=>Math.abs(x-riverX(z))<=1,colors:{land:['#9ccf91','#94c994','#a5d798','#9acf95'],edge:'#669d91',water:['#298ec1','#349fc7'],sun:'#ffe2ae',sky:'#fff1d2',tree:'#318965',road:'#4c6772',accent:'#1975a6'},
+ terrain:(x,z)=>Math.abs(x-riverX(z))<=1,colors:{...VISUALS.palette.river,accent:'#1975a6'},
  resources:{road:C.roads,bridge:1},spawn:{rate:1,lots:[['house',15,17],['house',17,21]],otherBank:120},
  special:{intro:'Build on the west bank first. Choose Bridge and click the river to span up to five water tiles. A ship opens one crossing each week for 12 seconds. Traffic waits or takes another route.',
  rewards:{bridge:1},tools:{bridge:'Bridge'},maxSpan:5,first:65,period:C.week,duration:12,warning:10,drain:2,
@@ -164,7 +188,7 @@ const MAPS=[
  event:['ship','Ship passage','Ship approaching','Bridge open']},
  theme:'river',ambient:{hz:980,gain:.036,rate:.21,tone:215}},
  {id:'snow',name:'Snow Valley',difficulty:'Hard',description:'Keep mountain roads clear through storms.',unlock:{previous:'river',trips:C.unlock},
- terrain:lakes,colors:{land:['#dfedf2','#e1eff8','#e9f4f6','#e4f0f8'],edge:'#a0baca',water:['#94cfe6','#87c7e1'],sun:'#eaf4ff',sky:'#d3e2ff',tree:'#e2f5ff',road:'#566a86',accent:'#5264ae'},
+ terrain:lakes,colors:{...VISUALS.palette.snow,accent:'#5264ae'},
  resources:{road:C.roads,plow:1,heat:0},spawn:{rate:1,lots:[['house',17,19],['house',21,21]]},
  special:{intro:'Snow stays after each storm and can cut speed by 60%. Plows target busy roads automatically. Choose Plow and click a road to send one there. Heated roads stay clear. Storms increase hospital demand by 50%.',
  rewards:{plow:1,heat:8},tools:{plow:'Plow',heat:'Heat'},interval:[60,80],duration:20,warning:10,slow:.6,plowSpeed:3.6,scan:.65,boost:1.5,
@@ -172,7 +196,7 @@ const MAPS=[
  extraDemand:(m,b,d)=>{if(m.active&&d.type==='hospital'&&Math.random()<m.rules.boost-1)b.out.push(d)},event:['snow','Next storm','Storm approaching','Snowstorm']},
  theme:'snow',ambient:{hz:430,gain:.048,rate:.085,tone:148}},
  {id:'metro',name:'Metropolis',difficulty:'Expert',description:'Rework old streets for stadium crowds.',unlock:{previous:'snow',trips:C.unlock},
- terrain:()=>false,colors:{land:['#b8b8ba','#c5c6bf','#bbbfbd','#c7c3bb'],edge:'#828891',water:['#639bd8','#519bc7'],sun:'#ffcead',sky:'#ffddd0',tree:'#548a77',road:'#49526a',accent:'#944b73'},
+ terrain:()=>false,colors:{...VISUALS.palette.metro,accent:'#944b73'},
  resources:{road:C.roads,light:2},spawn:{rate:1.25,lots:[['house',15,14],['house',19,14],['house',23,14],['school',16,17],['stadium',21,17],['hospital',24,17],['house',16,22],['house',23,22]]},
  special:{intro:'Eight buildings share an old grid. Erase old tiles together for half credit, rounded down. Every two minutes the stadium holds a 30-second event. Visitors leave together. Crowds get 10 extra seconds during events.',
  first:120,period:120,warning:20,duration:30,bonus:10,eventWait:4,refund:.5,
@@ -818,22 +842,191 @@ class Town{
 }
 // Rendering. Every batch shares one mesh and material, including the moving fleet.
 const renderer=new T.WebGLRenderer({canvas:el('world'),antialias:true,alpha:false});
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const V=VISUALS,finishFx=V.finish;
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=V.light.exposure;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,180),overlay=el('draw').getContext('2d');
 scene.background=new T.Color('#9fd3c6');
-const sun=new T.DirectionalLight(0xffefd0,2.1),sky=new T.HemisphereLight(0xfff9ee,0xacc5ac,1.9);
-sun.position.set(-14,28,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-29,right:29,top:29,bottom:-29,near:1,far:90});sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;
+const sun=new T.DirectionalLight(),sky=new T.HemisphereLight();
+const sh=V.shadow;
+sun.position.fromArray(sh.direction);sun.castShadow=true;sun.shadow.mapSize.set(sh.resolution,sh.resolution);
+Object.assign(sun.shadow.camera,{left:-sh.extent,right:sh.extent,top:sh.extent,bottom:-sh.extent,near:1,far:90});
+Object.assign(sun.shadow,{bias:sh.bias,normalBias:sh.normal,radius:sh.radius});
 scene.add(sun,sky,sun.target);
+// One full-screen finish pass. Depth differences are converted to world
+// units with the orthographic camera's linear depth range. Paired horizon
+// samples cancel the flat tabletop slope. The overlay never passes through it.
+const hdr=renderer.extensions.has('EXT_color_buffer_float');
+const buffer=new T.WebGLRenderTarget(1,1,{
+ type:hdr?T.HalfFloatType:T.UnsignedByteType,
+ samples:Math.min(finishFx.samples,renderer.capabilities.maxSamples),
+ depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
+});
+const composite=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
+const post=new T.ShaderMaterial({
+ depthTest:false,depthWrite:false,
+ uniforms:{beauty:{value:buffer.texture},depthMap:{value:buffer.depthTexture},
+  texel:{value:new T.Vector2()},worldHeight:{value:1},depthSpan:{value:camera.far-camera.near},
+  focus:{value:1},dark:{value:0},ao:{value:finishFx.ao},reach:{value:finishFx.aoRange},
+  blur:{value:finishFx.edgeBlur},bloom:{value:finishFx.bloom}},
+ vertexShader:`varying vec2 vUv;
+ void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`
+ uniform sampler2D beauty,depthMap;
+ uniform vec2 texel;
+ uniform float worldHeight,depthSpan,ao,reach,blur,bloom,dark,focus;
+ varying vec2 vUv;
+ float occluder(vec2 off,float depth,float r){
+  float dz=(depth-texture2D(depthMap,vUv+off).r)*depthSpan;
+  return clamp(dz/max(.01,r),-1.,1.)*(1.-smoothstep(.38,1.35,abs(dz)));
+ }
+ vec3 lamp(vec2 p){
+  vec4 c=texture2D(beauty,p);
+  return c.rgb*(1.-c.a);
+ }
+ void main(){
+  vec4 sample0=texture2D(beauty,vUv);
+  vec3 c=sample0.rgb;
+  float z=texture2D(depthMap,vUv).r;
+  vec2 aspect=vec2(texel.x/texel.y,1.);
+  if(ao>0. && z<1.){
+   float occ=0.;
+   for(int k=0;k<6;k++){
+    float a=(float(k)+.5)*.52359878;
+    float r=max(1.45*worldHeight*texel.y,reach*(.32+.66*mod(float(k),2.)));
+    vec2 d=vec2(cos(a),sin(a))*r*aspect/worldHeight;
+    occ+=max(0.,occluder(d,z,r)+occluder(-d,z,r)-.10);
+   }
+   c*=1.-vec3(1.,.92,.74)*min(.44,ao*occ/6.)*sample0.a;
+  }
+  // Focus falloff is restricted to the outer frame and distant depths.
+  vec2 edge=abs(vUv*2.-1.);
+  float rim=smoothstep(.70,1.07,max(edge.x,edge.y));
+  float defocus=smoothstep(.09,.42,abs(z*depthSpan-focus)/worldHeight);
+  if(blur>0. && rim>.001){
+   vec2 d=texel*blur*(.42+.58*defocus);
+   vec3 soft=texture2D(beauty,vUv+d).rgb+texture2D(beauty,vUv-d).rgb+
+    texture2D(beauty,vUv+vec2(d.x,-d.y)).rgb+texture2D(beauty,vUv+vec2(-d.x,d.y)).rgb;
+   c=mix(c,soft*.25,rim*(.15+.56*defocus));
+  }
+  // Inverse alpha is written exclusively by emissive windows and bulbs.
+  if(bloom>0. && dark>.18){
+   vec3 glow=vec3(0.);
+   for(int i=0;i<12;i++){
+    float t=float(i)+.5;
+    float a=t*2.399963;
+    vec2 offset=vec2(cos(a),sin(a))*texel*max(1.,min(2.,.022/(worldHeight*texel.y)))*(.6+t*.43);
+    glow+=lamp(vUv+offset)*(1.2-.058*t);
+   }
+   c+=glow*bloom/9.6;
+  }
+  c*=1.-.065*dot(edge,edge)*.5;
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`
+});
+composite.add(new T.Mesh(new T.PlaneGeometry(2,2),post));
+const nightMix={value:0},gridMix={value:0},tint=new T.Color();
+const softStep=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+function lightScene(dt){
+ const p=town.map.colors,h=mode==='menu'?14:town.hour,tm=ANIMATION;
+ const day=softStep(tm.dawn,tm.sunrise,h)*(1-softStep(tm.sunset,tm.dusk,h));
+ const dark=1-day,orange=4*day*dark;
+ sun.color.set(p.sun).lerp(tint.set(V.paint.sunset),orange).lerp(tint.set(V.paint.moon),dark**3);
+ sun.intensity=T.MathUtils.lerp(V.light.nightKey,V.light.dayKey,day)+orange*(V.light.twilightKey-(V.light.dayKey+V.light.nightKey)/2);
+ sky.color.set(V.paint.nightSky).lerp(tint.set(p.sky),day);
+ sky.groundColor.set(V.paint.nightBounce).lerp(tint.set(V.paint.rearSky),day);
+ sky.intensity=T.MathUtils.lerp(V.light.nightFill,V.light.dayFill,day);
+ scene.background.set(p.edge).lerp(tint.set('#18284a'),dark*.94);
+ nightMix.value=dark;
+ const drawing=mode==='play'&&drag&&!drag.pan?1:0;
+ gridMix.value=T.MathUtils.damp(gridMix.value,drawing,4/tm.gridFade,dt);
+ post.uniforms.worldHeight.value=zoom;post.uniforms.focus.value=camOffset.length()-camera.near;
+ post.uniforms.dark.value=dark;
+}
+function renderWorld(){
+ renderer.setRenderTarget(buffer);renderer.render(scene,camera);
+ renderer.setRenderTarget(null);renderer.render(composite,lens)
+}
 const cube=new T.BoxGeometry(),cone=new T.ConeGeometry(.5,1,7),cylinder=new T.CylinderGeometry(.5,.5,1,12),ball=new T.IcosahedronGeometry(.5,0);
 const roof=new T.ConeGeometry(Math.SQRT1_2,1,4);roof.rotateY(Math.PI/4);
-const flat=new T.MeshStandardMaterial({roughness:.92,flatShading:true}),plain=new T.MeshBasicMaterial();
+// A small, deterministic pigment texture. Using a private generator keeps
+// decorative sampling independent of the simulation's random choices.
+function pigment(){
+ const n=128,pixels=new Uint8Array(n*n);let state=739;
+ for(let i=0;i<pixels.length;i++){state=(Math.imul(1664525,state)+1013904223)>>>0;pixels[i]=state>>>24}
+ const map=new T.DataTexture(pixels,n,n,T.RedFormat);
+ map.generateMipmaps=true;map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.needsUpdate=true;return map
+}
+const speckle=pigment();
+function painted(roughness,kind){
+ const m=new T.MeshStandardMaterial({roughness,metalness:0,flatShading:true});
+ m.customProgramCacheKey=()=>kind;
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.pigment={value:speckle};shader.uniforms.gridMix=gridMix;
+  shader.uniforms.grain={value:finishFx.grain};shader.uniforms.lineStrength={value:finishFx.grid};
+  shader.vertexShader='varying vec3 vPaint; varying vec2 vLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vPaint=(instanceMatrix*vec4(position,1.)).xyz;vLocal=uv;`);
+  shader.fragmentShader='varying vec3 vPaint; varying vec2 vLocal; uniform sampler2D pigment; uniform float grain,gridMix,lineStrength;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 p=vPaint.xz+vPaint.y*vec2(.31,.67);
+    float fleck=texture2D(pigment,p*.48).r+texture2D(pigment,p*.083).r-1.;
+    diffuseColor.rgb*=1.+grain*fleck;
+    #ifdef FIELD
+     float wash=texture2D(pigment,p*.0035).r-.5;
+     diffuseColor.rgb*=1.+.085*wash;
+     vec2 cell=abs(fract(vPaint.xz+.5)-.5);
+     float line=min(cell.x,cell.y);
+     float aa=max(fwidth(vPaint.x),fwidth(vPaint.z));
+     diffuseColor.rgb*=1.-lineStrength*gridMix*(1.-smoothstep(.004,.006+aa,line));
+    #else
+     vec2 rimUV=min(vLocal,1.-vLocal);
+     float edge=min(rimUV.x,rimUV.y);
+     diffuseColor.rgb*=1.+.11*(1.-smoothstep(0.,.07,edge));
+    #endif`)
+ };
+ if(kind==='field')m.defines={FIELD:1};
+ return m
+}
+const flat=painted(V.roughness.paint,'paint'),plain=new T.MeshBasicMaterial();
+const finishes={
+ land:painted(V.roughness.grass,'field'),surface:painted(V.roughness.water,'field'),pond:painted(V.roughness.water,'pond'),
+ tops:painted(V.roughness.roof,'roof'),pine:painted(V.roughness.foliage,'pine'),
+ cars:painted(V.roughness.vehicle,'vehicle'),glass:painted(V.roughness.glass,'glass')
+};
+// Static seeds keep each bulb's switching threshold stable as cars move.
+function bulb(kind,swatch){
+ const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.36,emissive:swatch,emissiveIntensity:V.light.glow});
+ m.customProgramCacheKey=()=>kind;
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.nightMix=nightMix;
+  shader.uniforms.onset={value:ANIMATION.switchOn[kind]};
+  shader.uniforms.spread={value:ANIMATION.spread};
+  shader.vertexShader='varying float lampStrength; uniform float nightMix,onset,spread;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   float stagger=fract(float(gl_InstanceID)*.61803);
+   float cutoff=onset+stagger*spread;
+   lampStrength=smoothstep(cutoff,cutoff+.18,nightMix);`);
+  shader.fragmentShader='varying float lampStrength;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    totalEmissiveRadiance*=lampStrength;`).replace('#include <opaque_fragment>',`#include <opaque_fragment>
+    gl_FragColor.a=1.-lampStrength;`)
+ };
+ return m
+}
+finishes.lit=bulb('windows',V.light.windows);
+finishes.bulbs=bulb('lamps',V.light.lamp);
+finishes.beams=bulb('headlights',V.light.headlight);
 const obj=new T.Object3D(),color=new T.Color(),groups={};
 function batch(name,geometry,size,lit=true,shadow=true){
- const m=new T.InstancedMesh(geometry,lit?flat:plain,size);m.count=0;m.frustumCulled=false;m.castShadow=lit&&shadow;m.receiveShadow=lit;
+ const m=new T.InstancedMesh(geometry,finishes[name]||(lit?flat:plain),size);m.count=0;m.frustumCulled=false;m.castShadow=lit&&shadow;m.receiveShadow=lit;
  m.instanceMatrix.setUsage(T.DynamicDrawUsage);groups[name]=m;scene.add(m)
 }
-batch('land',cube,S*2,true,false);batch('pond',cube,300,false,false);
+// Only exposed banks need vertical faces. Internal faces leak dark lines
+// into the multisampled grass surface at grazing angles.
+batch('land',new T.PlaneGeometry().rotateX(-Math.PI/2),S,true,false);
+batch('banks',new T.PlaneGeometry(),S*4,true,false);batch('surface',groups.land.geometry,S,true,false);batch('pond',cube,S,true,false);batch('bulbs',cube,400,true,false);
 batch('wood',cube,1800);batch('pine',cone,1800);batch('stone',ball,400);
 // A single planar patch per occupied grid square. The shader takes the
 // union of half-links and diagonal spill into the four adjacent corners.
@@ -842,10 +1035,10 @@ const surface=new T.PlaneGeometry(1,1);surface.rotateX(-Math.PI/2);
 const roadShape=new T.InstancedBufferAttribute(new Float32Array(S),1);
 surface.setAttribute('roadShape',roadShape);
 batch('roads',surface,S,true,false);
-const paving=flat.clone();groups.roads.material=paving;
+const paving=new T.MeshStandardMaterial({roughness:V.roughness.road});groups.roads.material=paving;
 paving.onBeforeCompile=shader=>{
  shader.vertexShader='attribute float roadShape; varying vec3 vStreet;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vStreet=vec3(position.xz,roadShape);');
- shader.fragmentShader='varying vec3 vStreet;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ shader.uniforms.curb={value:new T.Color(V.paint.curb)};shader.fragmentShader='uniform vec3 curb; varying vec3 vStreet;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec2 pos2=vStreet.xy;
  int mask=int(vStreet.z+0.5);
@@ -862,15 +1055,15 @@ paving.onBeforeCompile=shader=>{
  if((mask&2048)!=0)distRoad=min(distRoad,(1.+pos2.x-pos2.y)*.70710678);
  if((mask&4096)!=0)distRoad=min(distRoad,(1.+pos2.x+pos2.y)*.70710678);
  if(distRoad>.35)discard;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.80,.62),smoothstep(.306,.332,distRoad));
+ diffuseColor.rgb=mix(diffuseColor.rgb,curb,smoothstep(.306,.332,distRoad));
  `)
 };
 batch('paint',cube,S*9,false,false);
 batch('circle',cylinder,S*2);batch('signals',cube,S*5);
-batch('homes',cube,S*10);batch('tops',roof,S);batch('lit',cube,S*4,false,false);
+batch('homes',cube,S*10);batch('tops',roof,S);batch('lit',cube,S*4,true,false);batch('beams',cube,2500,true,false);
 batch('cars',cube,5000);batch('glass',cube,2500);batch('people',cylinder,4000);batch('heads',ball,4000);
 batch('preview',cube,S,false,false);
-const staticNames=['land','pond','wood','pine','stone'],roadNames=['roads','paint','circle','signals'],houseNames=['homes','tops','lit'],moving=['cars','glass','people','heads'];
+const staticNames=['land','banks','surface','pond','wood','pine','stone','bulbs'],roadNames=['roads','paint','circle','signals'],houseNames=['homes','tops','lit'],moving=['cars','glass','people','heads','beams'];
 function clear(names){for(const k of names)groups[k].count=0}
 function upload(names){for(const k of names){const m=groups[k];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
 function put(k,x,y,z,w,h,d,c,rot=0){
@@ -894,7 +1087,9 @@ function fit(){
 }
 function resize(){
  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio,1.8);
- renderer.setPixelRatio(Math.min(dpr,Math.sqrt(2350000/(W*H))));renderer.setSize(W,H);
+ renderer.setPixelRatio(Math.min(dpr,Math.sqrt(finishFx.maxPixels/(W*H))));renderer.setSize(W,H);
+ const size=renderer.getDrawingBufferSize(new T.Vector2());buffer.setSize(size.x,size.y);
+ post.uniforms.texel.value.set(1/size.x,1/size.y);
  el('draw').width=Math.round(W*dpr);el('draw').height=Math.round(H*dpr);
  el('draw').style.width=W+'px';el('draw').style.height=H+'px';overlay.setTransform(dpr,0,0,dpr,0,0);
  if(mode==='menu')fit();else view()
@@ -913,24 +1108,28 @@ function terrain(){
  for(let i=0;i<S;i++){
   const x=wx(i),z=wz(i),h=hash(i),open=menu||town.inside(i);
   if(town.water[i]){
-   put('pond',x,-.065,z,1.002,.08,1.002,pal.water[+(h>.5)]);
+   put('surface',x,-.025,z,1,1,1,pal.water[+(h>.5)]);
    if(town.map.theme==='river'&&h>.73&&!town.deck[i])put('stone',x,.014,z,.27,.11,.25,'#4e9a80');
    for(let j=0;j<2;j++)put('pond',x+hash(i+j)*.58-.3,-.019,z+j*.36-.22,.13+.24*hash(i+3),.012,.025,'#acede3');
    continue
   }
   const grass=open?pal.land:Array(4).fill(pal.edge);
-  put('land',x,-.145,z,menu?1.002:.987,.29,menu?1.002:.987,grass[Math.floor(h*4)]);
+  put('land',x,0,z,1,1,1,grass[Math.floor(h*4)]);
+  for(let k=0;k<4;k++){
+   const j=adj[i][k];
+   if(j<0||town.water[j])put('banks',x+dx[k]*.5,-.145,z+dz[k]*.5,1,.29,1,pal.edge,Math.atan2(dx[k],dz[k]))
+  }
   if(open&&!menu)for(let k=0;k<4;k++)if(!town.inside(adj[i][k]))
    put('pond',x+dx[k]*.48,.01,z+dz[k]*.48,k%2?.045:.65,.02,k%2?.65:.045,'#fff7cb');
   if(town.trees.has(i)&&town.map.theme==='metro'&&!menu){
-   put('wood',x,.31,z,.09,.62,.09,'#444a67');put('wood',x,.64,z,.19,.19,.19,'#ffec9d');
+   put('wood',x,.31,z,.09,.62,.09,'#444a67');put('bulbs',x,.64,z,.19,.19,.19,'#ffec9d');
    put('wood',x+.19,.12,z,.23,.22,.38,'#68957f')
   }else if(town.trees.has(i)){
    const size=(.52+h*.65)*(menu?1.35:1);
    put('wood',x,.26*size,z,.13,.52*size,.13,'#81573f');
    for(let j=0;j<3;j++){
     const d=(.83-.13*j)*size;
-    put('pine',x,(.52+.235*j)*size,z,d,.73*size,d,j===2?pal.tree:(town.map.theme==='snow'?['#426774','#99c5c6']:['#176954','#24835f'])[j])
+    put('pine',x,(.52+.235*j)*size,z,d,.73*size,d,j===2?pal.tree:(town.map.theme==='snow'?['#426774','#99c5c6']:['#2b6454','#48845a'])[j])
    }
    if(h>.46)put('stone',x+.31,.08,z+.26,.25,.23,.21,'#adbaa2')
   }else if(!town.at[i]&&!town.road[i]&&h>.8){
@@ -990,7 +1189,7 @@ function structures(){
  for(const b of town.buildings){
   const u=clamp((town.time-b.born)/C.pop,0,1),t=mode==='menu'?1:Math.max(.02,1-(1-u)**3+Math.sin(u*Math.PI)*.11);
   if(u<1)popping=true;
-  const x=wx(b.i),z=wz(b.i),cfg=C.buildings[b.type],wall='#fff1cd',pane='#315966',accent=cfg.color;
+  const x=wx(b.i),z=wz(b.i),cfg=C.buildings[b.type],wall=V.paint.walls,pane='#2f5362',accent=V.paint[b.type]||cfg.color;
   function block(a,y,f,w,h,d,col,name='homes'){
    put(name,x+(dz[b.face]*a+dx[b.face]*f),y*t,z-dx[b.face]*a+dz[b.face]*f,w,h*t,d,col,(2-b.face)*Math.PI/2)
   }
@@ -1006,7 +1205,7 @@ function structures(){
    block(0,.25,0,.55,.01,.025,wall);block(0,.33,.41,.22,.32,.09,pane)
   }else if(b.type==='house'){
    block(0,.374,-.063,.68,.59,.63,wall);
-   block(0,.83,-.06,.87,.39,.82,b.id%3===0?'#d85b44':accent,'tops');
+   block(0,.83,-.06,.87,.39,.82,V.paint.roofs[(b.id-1)%V.paint.roofs.length],'tops');
    block(.205,.882,-.16,.135,.37,.135,'#955748');block(.205,1.079,-.16,.16,.06,.16,'#ffe8cd');
    block(.088,.248,.26,.154,.34,.044,'#378278');
    block(-.157,.405,.266,.17,.17,.034,pane,'lit');
@@ -1056,7 +1255,7 @@ function fleet(){
   const [x,z,r]=carPoint(c),paint=autos[c.id%autos.length];
   put('cars',x,.163,z,.216,.135,.385,paint,r);put('glass',x,.255,z,.176,.088,.213,'#304753',r);
   put('cars',x,.31,z,.18,.035,.16,paint,r);
-  put('cars',x+.19*Math.sin(r),.17,z+.19*Math.cos(r),.16,.045,.019,'#fff7bd',r)
+  put('beams',x+.19*Math.sin(r),.17,z+.19*Math.cos(r),.16,.045,.019,'#fff7bd',r)
  }
  for(const b of town.buildings){
   const n=town.crowd(b);
@@ -1521,20 +1720,13 @@ function frame(now){
  }
  if(now-hudFrame>110&&mode!=='menu'){updateHUD();hudFrame=now}
  if(now>toastUntil)el('toast').hidden=true;
- const day=mode==='menu'?1:.5+.5*Math.cos((town.hour-13)*Math.PI/12);
- sun.intensity=1.05+day*1.2;sky.intensity=1.35+day*.55;sky.color.set('#9eb7ff').lerp(color.set(town.map.colors.sky),day);
- sun.color.set(town.map.colors.sun);
- scene.background.set(town.map.colors.edge);
+ lightScene(dt);
  if(ambience&&mode==='play'&&!muted){
   const gain=town.map.ambient.gain*(town.active?1.7:1)*(paused?.3:1);
   if(gain!==ambience.target){ambience.gain.gain.setTargetAtTime(gain,audioCtx.currentTime,.3);ambience.target=gain}
  }
- sky.groundColor.set('#97a2bd').lerp(color.set('#bed2a4'),day);
- if(day<C.night&&mode!=='menu'){groups.lit.material=nightWindows}else groups.lit.material=plain;
- fleet();renderer.render(scene,camera);badges();requestAnimationFrame(frame)
+ fleet();renderWorld();badges();requestAnimationFrame(frame)
 }
-const nightWindows=new T.MeshBasicMaterial({color:'#fff29f'});
-nightWindows.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb = vec3(1.,.79,.31);')};
 town=demo();tools();resize();requestAnimationFrame(frame);
 </script>
 </body></html>
