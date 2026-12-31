@@ -598,10 +598,7 @@ class Town{
   for(let i=0;i<S;i++){
    if(this.rules.site&&!this.rules.site(this,i))continue;
    if(!this.inside(i)||!this.free(i)||this.door[i]||this.pinches(i))continue;
-   const faces=[2,1,3,0].filter(d=>{
-    const j=adj[i][d];
-    return this.inside(j)&&this.free(j)&&!this.door[j]&&adj[j].some(k=>k!==i&&!this.blocked(k))
-   });
+   const faces=[2,1,3,0].filter(d=>!this.entranceBlock(i,d,true));
    if(faces.length)options.push({i,faces})
   }
   const spaced=options.filter(o=>this.buildings.every(b=>distance(o.i,b.i)>=3));
@@ -708,17 +705,28 @@ class Town{
   if(changed){this.rebuild();if(cut)this.revalidate()}else this.message='Already connected';
   return changed
  }
- rotationBlock(b){
-  const i=adj[b.i][(b.face+1)%4];
+// Spawn sites also need vacant land and room to extend a road. An
+ // existing building can face pavement without automatically connecting.
+ entranceBlock(site,face,placing=false){
+  const i=adj[site][face];
   if(!this.inside(i))return 'Entrance would face the map edge';
   if(this.water[i])return 'Entrance would face water';
   if(this.at[i])return 'Another building blocks the entrance';
-  if(this.door[i])return 'Another entrance uses that tile';
+  if(this.door[i]&&this.door[i]!==this.at[site])return 'Another entrance uses that tile';
+  if(placing&&(this.road[i]||!adj[i].some(k=>k!==site&&!this.blocked(k))))return 'No room for an entrance';
   return ''
  }
- rotate(b){
-  if(this.rotationBlock(b))return false;
-  this.door[b.entry]=null;b.connected=false;b.face=(b.face+1)%4;
+ turnSteps(b,sign=1){
+  for(let n=1;n<=3;n++){
+   const steps=n*sign;
+   if(!this.entranceBlock(b.i,(b.face+steps+4)%4))return steps
+  }
+  return 0
+ }
+ rotate(b,steps=this.turnSteps(b)){
+  const face=(b.face+steps+4)%4;
+  if(face===b.face||this.entranceBlock(b.i,face))return false;
+  this.door[b.entry]=null;b.connected=false;b.face=face;
   b.entry=adj[b.i][b.face];this.door[b.entry]=b;this.trees.delete(b.entry);
   this.rebuild();this.revalidate();return true
  }
@@ -1283,7 +1291,7 @@ resetEffects();
 function lotFX(b){
  let l=fx.lots.get(b);
  if(!l){
-  l={turn:-10,hop:-10,landed:b.born===0,phase:0,parts:[],active:false};
+  l={turn:-10,duration:anim.turn,hop:-10,landed:b.born===0,phase:0,parts:[],active:false};
   fx.lots.set(b,l)
  }
  return l
@@ -1382,7 +1390,7 @@ function animateLots(){
   if(!l.landed&&since>=0){
    l.landed=true;dust(b);sound(major?'thud':'land')
   }
-  const moving=!reduced.matches&&mode!=='menu'&&((b.born>0&&age<anim.drop)||turn<anim.turn||hop<anim.hop||over);
+  const moving=!reduced.matches&&mode!=='menu'&&((b.born>0&&age<anim.drop)||turn<l.duration||hop<anim.hop||over);
   if(!moving&&!l.active)continue;
   l.active=moving;
   const x=wx(b.i),z=wz(b.i);
@@ -1397,11 +1405,11 @@ function animateLots(){
      kick=Math.max(kick,Math.sin(v*Math.PI)**2)
     }
    }
-   if(turn<anim.turn){
-    const u=phase(turn,anim.turn);
+   if(turn<l.duration){
+    const u=phase(turn,l.duration);
     y+=.144*Math.sin(Math.PI*u);
     const f=softStep(.09,.92,u);
-    angle=l.offset*(1-f-.083*Math.sin(Math.PI*f)*f*4)
+    angle=l.offset*(1-f)-Math.sign(l.offset)*Math.PI/2*.083*Math.sin(Math.PI*f)*f*4
    }
    if(hop<anim.hop)y+=.055*Math.sin(Math.PI*phase(hop,anim.hop));
    if(over){
@@ -2156,9 +2164,55 @@ function symbol(type,x,y,r){
   ctx.fillRect(x-.17*r,y-.58*r,.34*r,1.16*r);ctx.fillRect(x-.58*r,y-.17*r,1.16*r,.34*r)
  }else text(type==='stadium'?'★':'S',x,y,r*1.35)
 }
+// The arrow overlay shares the game's canvas. Hit testing only takes
+// effect on click release, so a stroke can begin or end over an arrow.
+let arrows=[],hoverPoint=null;
+function arrowAt(x,y){
+ return arrows.find(a=>a.b===selected&&Math.hypot(x-a.x,y-a.y)<=a.r)
+}
+function entranceArrows(b,scale,handles){
+ const [cx,cy]=screen(wx(b.i),.088,wz(b.i));
+ const r=clamp(scale*.162,7,13);
+ for(let face=0;face<4;face++){
+  const [tx,ty]=screen(wx(b.i)+dx[face],.088,wz(b.i)+dz[face]);
+  const len=Math.hypot(tx-cx,ty-cy),ux=(tx-cx)/len,uy=(ty-cy)/len;
+  const current=face===b.face,reason=town.entranceBlock(b.i,face);
+  let d=Math.max(2.45*r,len*.67);
+  // Tuck the yellow marker inside the entrance. At distant zoom use
+  // the far side of the handle instead. Reserve nearby connection handles too.
+  if(current&&!b.connected){
+   const gap=r+clamp(scale*.19,4,13)+3;
+   d=len-gap>=1.65*r?Math.min(d,len-gap):len+gap
+  }
+  let x=cx+ux*d,y=cy+uy*d;
+  for(let n=0;n<10&&handles.some(h=>Math.hypot(x-h.x,y-h.y)<r+h.r+2);n++){
+   d+=r;x=cx+ux*d;y=cy+uy*d
+  }
+  arrows.push({b,face,x,y,r,reason});
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));
+  if(reason)ctx.globalAlpha=.74;
+  disc(0,1,r+1,'#153f3d77');disc(0,0,r+1,paper);
+  disc(0,0,r,current?'#ffcd42':reason?'#aab0ac':'#188450');
+  ctx.beginPath();ctx.moveTo(-r*.53,0);ctx.lineTo(r*.54,0);
+  ctx.moveTo(0,-r*.51);ctx.lineTo(r*.54,0);ctx.lineTo(0,r*.51);
+  ctx.strokeStyle=current?ink:paper;ctx.lineWidth=Math.max(1.7,r*.24);
+  ctx.lineCap=ctx.lineJoin='round';ctx.stroke();ctx.restore()
+ }
+ const hot=hoverPoint&&!drag&&arrowAt(hoverPoint.x,hoverPoint.y);
+ if(!hot?.reason)return;
+ ctx.save();ctx.font='700 13px Segoe UI, sans-serif';
+ const w=ctx.measureText(hot.reason).width+22;
+ const nearby=handles.filter(h=>Math.hypot(h.x-cx,h.y-cy)<scale*1.1);
+ const top=Math.min(...arrows.map(a=>a.y-r),...nearby.map(h=>h.y-h.r));
+ const bottom=Math.max(...arrows.map(a=>a.y+r),...nearby.map(h=>h.y+h.r));
+ const x=clamp(hot.x-w/2,4,W-w-4),y=bottom+34<H-128?bottom+7:Math.max(4,top-34);
+ ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x,y,w,27,10);ctx.fill();
+ text(hot.reason,x+w/2,y+13,13,paper);ctx.restore()
+}
 let alerts=[];
 function badges(){
- ctx.clearRect(0,0,W,H);alerts=[];if(mode==='menu')return;mapEffects();feedback();
+ ctx.clearRect(0,0,W,H);alerts=[];arrows=[];if(mode==='menu')return;mapEffects();feedback();
+ const handles=[];
  const scale=H/zoom;
  for(const b of town.buildings){
   const n=town.crowd(b),ratio=n/b.limit,over=ratio>1,grace=Math.max(0,C.grace-town.time+b.born);
@@ -2166,14 +2220,10 @@ function badges(){
   const [gx,gy]=screen(wx(b.entry),.088,wz(b.entry));
   if(!b.connected){
    const u=clamp(scale*.19,4,13);
+   if(selected)handles.push({x:gx,y:gy,r:u+1});
    disc(gx,gy,u+1,ink);disc(gx,gy,u,'#fff4bf');text('+',gx,gy,u*1.65)
   }
-  if(selected===b){
-   const [px,py]=screen(wx(b.i),.088,wz(b.i));
-   ctx.save();ctx.translate(gx,gy);ctx.rotate(Math.atan2(gy-py,gx-px));
-   const u=clamp(scale*.23,9,21);ctx.fillStyle='#ffdc54';ctx.strokeStyle=ink;ctx.lineWidth=2;
-   ctx.beginPath();ctx.moveTo(u,0);ctx.lineTo(-u*.32,-u*.8);ctx.lineTo(-u*.32,-u*.33);ctx.lineTo(-u*1.3,-u*.33);ctx.lineTo(-u*1.3,u*.33);ctx.lineTo(-u*.32,u*.33);ctx.lineTo(-u*.32,u*.8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
-  }
+
   if(x<-r||y<0||x>W+r||y>H||cy<0){
    if(over){
     const ang=Math.atan2(cy-H/2,x-W/2);
@@ -2202,6 +2252,7 @@ function badges(){
    }
   }
  }
+ if(selected&&mode==='play'&&!settings.open&&(!drag||drag.arrow))entranceArrows(selected,scale,handles)
 }
 function preview(){
  clear(['preview']);
@@ -2277,11 +2328,11 @@ function info(){
  const arrivals=b.queue.map(c=>c.home.name).join(', ');
  const html='<button aria-label="Close">'+icon('close')+'</button><h3>'+b.name+(b.expanded?' ↑':'')+'</h3>'+
   (b.connected?'Entrance connected':'Drag to + to connect')+
-  '<button id="rotate" class="turnBtn">'+icon('rotate')+' Rotate 90° · R</button>'+
+  '<button id="rotate" class="turnBtn">'+icon('rotate')+' Rotate · R</button>'+
   line('Crowd',n+' / '+b.limit)+line('Waiting to leave',b.out.length)+line('Waiting to enter',b.queue.length)+line('Free cars',free+' / '+b.fleet.length)+line('Visitors',b.visits.length+' / '+b.slots)+
   '<p><b>Destinations</b><br>'+(list||'No departures waiting')+(cars?'<br>'+cars:'')+(arrivals?'<br>Arrivals from '+arrivals:'')+'</p>'+
   (town.time-b.born<C.grace?'Grace · '+Math.ceil(C.grace-town.time+b.born)+'s':'');
- if(p.dataset.content!==html){p.dataset.content=html;p.innerHTML=html;el('rotate').onclick=rotateSelected;p.querySelector('button').onclick=()=>{selected=null;info()}}
+ if(p.dataset.content!==html){p.dataset.content=html;p.innerHTML=html;el('rotate').onclick=()=>rotateSelected();p.querySelector('button').onclick=()=>{selected=null;info()}}
 }
 function updateHUD(){
  eventHUD();const mins=Math.floor(town.hour*60),day=Math.floor(town.time*C.days/C.week)%C.days;
@@ -2431,18 +2482,29 @@ function ambient(){
 }
 el('start').onclick=mapMenu;el('mapsBtn').onclick=mapMenu;el('learn').onclick=()=>tutorial(0);
 function cancel(){drag=null;ghost=[];preview()}
-function rotateSelected(){
+function rotateSelected(sign=1,target=null){
  const b=selected;if(!b||mode!=='play')return;
- const reason=town.rotationBlock(b);if(reason){toast(reason);return}
+ let steps;
+ if(target===null){
+  steps=town.turnSteps(b,sign);
+  if(!steps){toast('No other side is free');return}
+ }else{
+  if(target===b.face||town.entranceBlock(b.i,target))return;
+  steps=(target-b.face+4)%4;
+  if(steps===3)steps=-1
+ }
  const apply=()=>{
-  if(town.rotate(b)){
+  if(town.rotate(b,steps)){
    const l=lotFX(b);
-   l.offset=Math.PI/2+(l.angle||0);l.turn=paused||reduced.matches?-10:displayTime;
-   sound('click');updateHUD();toast('Entrance rotated · drag to the + to connect')}
+   l.offset=steps*Math.PI/2+(l.angle||0);
+   l.duration=anim.turn*(1+.33*(Math.abs(steps)-1));
+   l.turn=paused||reduced.matches?-10:displayTime;
+   sound('click');updateHUD()
+  }
  };
  if(!b.connected){apply();return}
  mode='confirm';cancel();
- popup('<div class="heroIcon">'+icon('rotate')+'</div><h2>Disconnect '+b.name+'?</h2><p>Rotating detaches its entrance. All road tiles stay in place. Trips with no route will return home.</p><div class="row"><button id="keep" class="secondary">Cancel</button><button id="turn" class="primary">Rotate 90°</button></div>');
+ popup('<div class="heroIcon">'+icon('rotate')+'</div><h2>Disconnect '+b.name+'?</h2><p>Rotating detaches its entrance. All road tiles stay in place. Trips with no route will return home.</p><div class="row"><button id="keep" class="secondary">Cancel</button><button id="turn" class="primary">Rotate</button></div>');
  const close=()=>{el('modal').hidden=true;mode='play';last=performance.now()};
  el('keep').onclick=close;el('turn').onclick=()=>{close();apply()}
 }
@@ -2518,18 +2580,29 @@ canvas.onpointerdown=e=>{
  for(const a of alerts)if(Math.hypot(a.ax-x,a.ay-y)<23){aimView(wx(a.b.i),wz(a.b.i));return}
  stopCamera();canvas.setPointerCapture(e.pointerId);
  const pan=e.button===2||e.button===1||e.shiftKey;
- drag={pan,x,y,origin:world(x,y),id:e.pointerId};
+ drag={pan,x,y,origin:world(x,y),id:e.pointerId,arrow:pan?null:arrowAt(x,y)};
  if(!pan)dragPoint(e,true)
 };
+canvas.onpointerleave=()=>{hoverPoint=null};
 canvas.onpointermove=e=>{
+ hoverPoint=e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY};
  if(!drag||e.pointerId!==drag.id)return;
  if(drag.pan){anchor.copy(drag.origin).sub(world(e.clientX,e.clientY)).add(center);aimView(anchor.x,anchor.z)}
- else dragPoint(e)
+ else{
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=6)drag.arrow=null;
+  dragPoint(e)
+ }
 };
 canvas.onpointercancel=cancel;
 canvas.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  if(!drag.pan&&mode==='play'){
+  const arrow=drag.arrow;
+  if(arrow&&arrow.b===selected&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
+   cancel();hoverPoint=null;
+   if(!arrow.reason&&arrow.face!==selected.face)rotateSelected(1,arrow.face);
+   return
+  }
   dragPoint(e,true);
   const b=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6?buildingAt(e.clientX,e.clientY):null;
   if(b&&tool!=='expand'){selected=selected===b?null:b;info();sound('click')}
@@ -2550,7 +2623,7 @@ addEventListener('keydown',e=>{
  if(e.repeat||mode!=='play'||settings.open)return;
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(e.code==='KeyM')el('mute').click();
- if(e.code==='KeyR'&&selected&&!drag){e.preventDefault();rotateSelected()}
+ if(e.code==='KeyR'&&selected&&!drag){e.preventDefault();rotateSelected(e.shiftKey?-1:1)}
  if(e.code==='Escape'){cancel();selected=null;info();setTool('road')}
 });
 addEventListener('blur',cancel);addEventListener('resize',resize);
