@@ -86,11 +86,128 @@ button.on,#controls button.on{background:var(--ink);color:white}
 #tools button[data-tool=disconnect]{font-size:11px}
 @media(max-width:820px){#tools button[data-tool=disconnect]{font-size:9px}#tools{max-width:99vw}}
 @media(max-width:520px){#tools{overflow-x:auto;justify-content:flex-start}#tools button{min-width:44px}#tools button[data-tool=disconnect]{min-width:57px}}
+/* Enamel controls and cream paper cards. Keep transforms independent of
+   anchored HUD placement, including the horizontally centered tool tray. */
+:root{--ink:#193f3d;--paper:#fff9e9;--lime:#ffe099;--sun:#ffbf55;--shadow:0 3px 0 #c4a374,0 6px 0 #583d2930,0 11px 24px #37251421;--mint:#207563;--key:#ffba50}
+body{font-family:ui-rounded,'Trebuchet MS','Segoe UI',system-ui,sans-serif}
+button,.card,.panel{-webkit-tap-highlight-color:transparent}
+button{transition:background-color .15s,box-shadow .15s,transform .15s,color .15s}
+button:active:not(:disabled){transform:translateY(2px) scale(.97);box-shadow:none}
+button:focus-visible,input:focus-visible{outline:3px solid #e37637;outline-offset:2px}
+.primary,.secondary,.panel,.card,#settings,.settingOpen{border:1px solid #fff9e6;box-shadow:var(--shadow)}
+.primary{background:var(--key);color:#322b20;border-color:#ffe8ab;box-shadow:0 4px #c46b2c,0 8px 18px #80491722}
+.primary:hover{background:#ffcf74}
+.secondary{background:var(--paper);box-shadow:0 3px #dbcaab;border-color:#e7d8b8}
+.secondary:hover{background:#fff1c8}
+.brand svg,.heroIcon{background:var(--mint);color:#ffdc81;box-shadow:0 3px #155045}
+.brand svg{transform:rotate(-8deg)}
+h1{color:#163f3c;text-shadow:0 .039em #fff5d8,0 .066em #d5bb8b66}
+h1 span{color:#16765d}
+#home p{color:#294941}
+#home footer{background:#fffae9ed;border-radius:20px;padding:8px 15px}
+#home footer svg{color:#ae5d1a}
+.settingOpen{position:absolute;right:24px;top:24px;padding:11px 16px;background:var(--paper);border-radius:17px;font-size:14px}
+.settingOpen:hover{background:#ffedc5}
+#settings{padding:27px;color:var(--ink);width:min(420px,92vw);border-radius:27px;background:var(--paper);max-height:93dvh;overflow:auto;touch-action:pan-y}
+#settings::backdrop,.layer:not(#home){background:#112e305e;backdrop-filter:blur(5px)}
+#settings h2{font-size:29px;letter-spacing:-.04em;margin-bottom:20px;text-align:left}
+#settings h2 svg{color:var(--mint);margin-right:9px}
+#settings .primary{width:100%;margin-top:20px}
+#levels{display:grid;gap:11px}
+#levels button{display:grid;grid-template-columns:36px 1fr 22px;text-align:left;padding:13px 10px;border:2px solid #eddfc2;background:#fffdf6;border-radius:16px;gap:9px}
+#levels button:hover{border-color:#e4a247}
+#levels button[aria-pressed=true]{background:#e2f1d9;border-color:var(--mint)}
+#levels span{line-height:1.28;font-size:13px;font-weight:600;color:#456159}
+#levels b{font-size:17px;color:var(--ink);display:block;margin-bottom:3px}
+#levels .bars{display:flex;align-items:end;gap:3px;justify-content:center}
+.bars i{display:block;width:6px;border-radius:3px;background:var(--mint)}
+.bars i:nth-child(1){height:10px}.bars i:nth-child(2){height:17px}.bars i:nth-child(3){height:24px}
+#levels [data-level=low] i:nth-child(n+2),#levels [data-level=medium] i:nth-child(3){background:#d9d4bf}
+#levels svg{color:var(--mint);visibility:hidden}
+#levels [aria-pressed=true] svg{visibility:visible}
+.panel,.card{background:linear-gradient(180deg,#fffdf1,#fff5df)}
+.card,#dialog,#tools,#info{touch-action:pan-y}
+#tools{touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#caad79 transparent}
+.stat>svg{background:#ffdd92;color:#714319}
+#score{color:#137259}
+.stat strong{letter-spacing:-.025em}
+#data .sep,#controls .sep{background:#deceb2}
+#controls button,#zoom button{font-weight:900}
+#controls button:hover,#zoom button:hover,#tools button:hover{background:#ffe9b7}
+#controls button.on,#tools button.on{background:var(--mint);color:#fffce9;box-shadow:inset 0 -3px #13483c}
+#controls #pause.on{background:#f9b350;color:#473214;box-shadow:inset 0 -3px #cf822b}
+#tools button.dim{opacity:1;color:#747669}
+#tools .on b{background:#ffda8b}
+#tools b{background:#eee3c9;border-radius:8px;font-variant-numeric:tabular-nums}
+#tools button.dim b{background:#eee7d6;color:#625f52}
+#tools button[data-tool=erase]:hover{background:#ffddd0;color:#7a2e18}
+#eventBar{font-weight:800}#eventBar svg{color:var(--mint)}
+#eventBar strong{background:#173f3c;color:var(--paper);padding:3px 8px;border-radius:9px}
+#hint{font-weight:600;line-height:1.2}
+#info{text-align:left}#info h3{margin:0 0 4px}
+#info button.turnBtn{background:#ffe5a9;color:#54391c}
+#info button.turnBtn:hover{background:#ffd47c}
+#info .line{border-color:#e6d6b7}
+.mapCard{background:#fffdf6;border:1px solid #e9d8b5;box-shadow:0 3px #e1ccaa}
+.mapCard:hover{background:#fff3ce;border-color:#e5a84e}
+.mapCard:disabled{opacity:1;color:#60685e;background:#f2ecdd;border:1px solid #e1d7bd;box-shadow:none}
+.mapCard .mini{outline:3px solid #fff9;outline-offset:-3px}
+.mapCard .high{color:#226951}.mapCard:disabled .high{color:#69513d}
+.card .eyebrow{letter-spacing:.13em}
+.choice{background:#fffcf2;border:2px solid #e7d6b3;box-shadow:0 3px #e3cda6;margin-top:14px}
+.choice:hover{background:#fff0c8;border-color:#eaab4d}
+.choice svg{padding:7px;width:47px;height:47px;color:#18604d;background:#d9ebcb;border-radius:14px}
+.choice+.choice svg{background:#ffdb8d;color:#784220}
+@keyframes settle{from{opacity:0;translate:0 10px;scale:.98}to{opacity:1;translate:0;scale:1}}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+#modal:not([hidden]),#settings[open]::backdrop{animation:veil var(--panel-time) ease-out}
+#settings[open],#dialog,#info,.panel,#toast{animation:settle var(--panel-time) ease-out}
+.choice{animation:settle var(--reward-time) cubic-bezier(.15,.83,.31,1.14) backwards}
+.choice+.choice{animation-delay:35ms}
+@media(min-width:901px){#tools{padding:9px;gap:5px}#tools button{padding:9px 9px 8px;min-width:74px}#hint{bottom:119px}}
+@media(max-width:980px){#zoom{bottom:104px;right:10px}#hint{max-width:79vw;white-space:normal}}
+@media(min-width:851px) and (max-width:900px){#eventBar{top:94px}#info{top:149px}}
+@media(max-width:850px){#zoom{bottom:94px}#controls button{width:32px}#hint{max-width:74vw}#controls{gap:2px}}
+@media(max-width:560px){
+ .settingOpen{right:5vw;top:5vh;padding:9px;border-radius:13px}.settingOpen span{display:none}
+ #controls button{width:29px}#controls{gap:0}#eventBar{top:63px}
+ #tools{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));row-gap:2px;column-gap:1px;padding:5px;border-radius:18px}
+ #tools button,#tools button[data-tool=disconnect]{font-size:10px;min-width:0;padding:4px 0;gap:0;border-radius:11px}
+ #tools .row{height:21px}#tools .row svg{width:17px;height:18px}
+ #tools b{font-size:11px;padding:1px 3px}
+ #hint{bottom:110px;max-width:none;width:max-content;max-inline-size:70vw}
+ #zoom{bottom:110px;right:6px}#zoom button{width:31px;height:32px}
+ #info{top:115px;max-height:calc(100dvh - 232px);padding:13px;width:min(263px,80vw)}
+ #dialog .mapFoot{gap:6px;flex-wrap:wrap}#policy{font-size:12px;gap:3px}
+ #dialog.atlas{padding:15px}.mapCard{grid-template-columns:72px 1fr}
+}
+@media(max-width:440px){
+ #data{left:7px;right:7px;justify-content:space-evenly;padding:6px;gap:3px}
+ #controls{top:61px;right:7px;gap:1px;padding:4px}#controls button{width:30px;height:30px}
+ #eventBar{top:108px;left:7px;padding:6px 11px}#info{top:153px;max-height:calc(100dvh - 270px)}
+ #toast{top:152px}
+ #tools button,#tools button[data-tool=disconnect]{font-size:9px}
+ #home .row{gap:7px}.brand{font-size:10px;gap:7px}
+}
+@media(max-width:345px){#tools button,#tools button[data-tool=disconnect]{font-size:8px}#home .primary,#home .secondary{padding:11px;font-size:13px}}
+@media(max-height:500px){
+ #home{padding-top:0;align-items:center}#home h1{font-size:min(14vh,68px)}
+ .settingOpen{top:12px;right:14px}#info{top:109px;max-height:calc(100dvh - 189px)}
+ #zoom{bottom:84px}#zoom button{height:28px;width:29px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after,#settings::backdrop{transition:none!important;animation:none!important}
+ button:hover,button:active:not(:disabled){transform:none}
+}
+@media(max-width:365px){#hint{left:46%;max-inline-size:68vw}}
+@media(max-width:850px) and (min-width:681px){#zoom{bottom:102px}}
+@media(max-width:560px) and (max-height:500px){#zoom{bottom:110px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head>
 <body>
 <canvas id="world"></canvas><canvas id="draw"></canvas>
 <section id="home" class="layer">
+<button class="settingOpen" data-settings aria-label="Graphics settings"><i data-icon="settings"></i><span>Graphics</span></button>
 <div class="brand"><i data-icon="leaf"></i> Tiny town planner</div>
 <main><h1>Sprout<span>Streets</span></h1><p>Draw roads. Connect neighbors.<br>Keep your growing town moving.</p>
 <div class="row"><button id="start" class="primary">Start town <i data-icon="arrow"></i></button><button id="learn" class="secondary">How to play</button></div></main>
@@ -98,18 +215,30 @@ button.on,#controls button.on{background:var(--ink);color:white}
 </section>
 <div id="game" hidden>
 <div id="data" class="panel"><div class="stat"><i data-icon="car"></i><div><small>Trips</small><strong id="score"></strong></div></div><div class="sep"></div><div class="stat"><div><small id="week"></small><strong id="clock"></strong></div></div><div class="sep"></div><div class="stat"><div><small>Roads</small><strong id="stock"></strong></div></div></div>
-<div class="panel" id="controls"><button id="pause" title="Pause or resume (Space)"></button><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><div class="sep"></div><button id="mapsBtn" aria-label="Maps and settings" title="Maps and settings"><i data-icon="maps"></i></button><button id="mute" title="Sound (M)"></button></div>
-<div class="panel" id="eventBar"></div><div id="hint"></div><div id="toast" hidden></div>
+<div class="panel" id="controls"><button id="pause" title="Pause or resume (Space)"></button><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><div class="sep"></div><button id="mapsBtn" aria-label="Maps and settings" title="Maps and settings"><i data-icon="maps"></i></button><button id="mute" title="Sound (M)"></button><button id="graphicsBtn" data-settings title="Graphics settings" aria-label="Graphics settings"><i data-icon="settings"></i></button></div>
+<div class="panel" id="eventBar"></div><div id="hint"></div><div id="toast" role="status" hidden></div>
 <div id="tools" class="panel"></div>
 <div id="zoom" class="panel"><button id="in" title="Zoom in">＋</button><button id="center" title="Fit buildable area"><i data-icon="focus"></i></button><button id="out" title="Zoom out">−</button></div>
 <aside id="info" class="card" hidden></aside>
 </div>
 <div id="modal" class="layer" hidden><div id="dialog" class="card"></div></div>
+<dialog id="settings" aria-labelledby="qualityTitle">
+<h2 id="qualityTitle"><i data-icon="settings"></i>Graphics</h2>
+<div id="levels" role="group" aria-label="Graphics quality"><button data-level="low"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Low</b>Soft shadows with no blur, bloom or ambient occlusion.</span><i data-icon="check"></i></button>
+<button data-level="medium"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Medium</b>Balanced detail, soft lighting and a gentle glow.</span><i data-icon="check"></i></button>
+<button data-level="high"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span><b>High</b>Sharper shadows, finer edges and full lighting effects.</span><i data-icon="check"></i></button></div><form method="dialog"><button class="primary">Done</button></form></dialog>
 <script type="module">
 import * as T from 'three';
 // Balance. Durations are simulation seconds; speeds are tiles per second.
 // Stage 1 • palette, painted surfaces and a single sun/sky lighting rig.
 const VISUALS={
+ // Pixel budgets refer to the 3D canvas only. Text and badges stay at native density.
+ // Low draws straight to the display without an intermediate effects buffer.
+ graphics:{
+  low:{pixels:925000,shadow:1024,samples:0,post:false,ao:0,blur:0,bloom:0,detail:44,shadowHz:24},
+  medium:{pixels:1550000,shadow:1536,samples:2,post:true,ao:.78,blur:.67,bloom:.85,detail:32,shadowHz:30},
+  high:{pixels:2350000,shadow:2048,samples:4,post:true,ao:1,blur:1,bloom:1,detail:21,shadowHz:60}
+ },
  // Effect budgets, world distances in tiles and stadium paper colors.
  effects:{pool:320,height:1.55,nudge:.025,confetti:['#ff6557','#ffd349','#3be6c5','#a282ff']},
  // Road-space dimensions in tiles and body response in radians.
@@ -136,10 +265,12 @@ const VISUALS={
  shadow:{resolution:2048,radius:2.45,extent:29,direction:[-31,22,17],bias:-.00012,normal:.012},
  light:{dayKey:3.05,twilightKey:2.95,nightKey:.61,dayFill:1.55,nightFill:1.08,exposure:1.04,
   windows:'#ffad4a',lamp:'#ffbb55',headlight:'#ffe5a0',glow:4.7},
- finish:{ao:.56,aoRange:.26,bloom:.32,edgeBlur:1.45,grain:.037,grid:.26,maxPixels:2350000,samples:4}
+ finish:{ao:.56,aoRange:.26,bloom:.32,edgeBlur:1.45,grain:.037,grid:.26}
 };
 // Only presentation timings. Simulation rate and clock are unchanged.
 const ANIMATION={
+ // Interface durations in real milliseconds.
+ ui:{panel:185,reward:205},
  // World seconds. Paused edits settle immediately so tool feedback stays clear.
  effects:{drop:.54,impact:.27,turn:.38,hop:.26,score:.84,walk:.29,wave:8.7,
   road:.215,stagger:.042,sequence:.32,tapGap:.063,warnGap:1.5,jam:.68,
@@ -382,6 +513,8 @@ function reachable(m,site=-1,entry=site+N){
  return (site<0||seen[entry])&&m.buildings.every(b=>seen[b.entry])
 }
 const icons={
+ settings:'M3 6H8M13 6H21M3 17H13M18 17H21M8 6A2.5 2.5 0 1 0 13 6A2.5 2.5 0 1 0 8 6M13 17A2.5 2.5 0 1 0 18 17A2.5 2.5 0 1 0 13 17',
+ check:'M4 13L9 18L20 6',
  rotate:'M4 10A8 8 0 1 1 5 17M4 4V10H10',
  disconnect:'M9 15L6 18A3 3 0 0 1 2 14L6 10M15 9L18 6A3 3 0 1 1 22 10L18 14M8 3L10 7M14 17L16 21M5 6L7 8M17 16L20 18',
  maps:'M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22',
@@ -408,11 +541,14 @@ close:'M5 5L19 19M19 5L5 19',people:'M2 21V18Q2 12 9 12Q16 12 16 18V21M9 3A3 3 0
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
 const labels={road:'Road',disconnect:'Disconnect',erase:'Erase',light:'Signals',ring:'Circle',fast:'Express',expand:'Expand'};
-let profile={scores:{},unlocks:{plains:true},seen:{},all:false};
+document.documentElement.style.setProperty('--panel-time',ANIMATION.ui.panel+'ms');
+document.documentElement.style.setProperty('--reward-time',ANIMATION.ui.reward+'ms');
+let profile={graphics:'medium',scores:{},unlocks:{plains:true},seen:{},all:false};
 try{
  const data=JSON.parse(localStorage.getItem('sprout-atlas-v1')||'{}');
  for(const k of ['scores','unlocks','seen'])Object.assign(profile[k],data[k]||{});
  profile.all=data.all===true;
+ if(Object.hasOwn(VISUALS.graphics,data.graphics))profile.graphics=data.graphics;
  profile.scores.plains=Math.max(profile.scores.plains||0,Number(localStorage.getItem('sprout-streets-best'))||0)
 }catch{}
 function persist(){try{localStorage.setItem('sprout-atlas-v1',JSON.stringify(profile))}catch{}}
@@ -862,6 +998,7 @@ class Town{
 // Rendering. Every batch shares one mesh and material, including the moving fleet.
 const renderer=new T.WebGLRenderer({canvas:el('world'),antialias:true,alpha:false});
 const V=VISUALS,finishFx=V.finish;
+let quality=V.graphics[profile.graphics],shadowStamp=-Infinity;
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=V.light.exposure;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
@@ -869,9 +1006,9 @@ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,180),over
 scene.background=new T.Color('#9fd3c6');
 const sun=new T.DirectionalLight(),sky=new T.HemisphereLight();
 const sh=V.shadow;
-sun.position.fromArray(sh.direction);sun.castShadow=true;sun.shadow.mapSize.set(sh.resolution,sh.resolution);
+sun.position.fromArray(sh.direction);sun.castShadow=true;sun.shadow.mapSize.set(quality.shadow,quality.shadow);
 Object.assign(sun.shadow.camera,{left:-sh.extent,right:sh.extent,top:sh.extent,bottom:-sh.extent,near:1,far:90});
-Object.assign(sun.shadow,{bias:sh.bias,normalBias:sh.normal,radius:sh.radius});
+Object.assign(sun.shadow,{bias:sh.bias,normalBias:sh.normal,radius:sh.radius*quality.shadow/sh.resolution});
 scene.add(sun,sky,sun.target);
 // One full-screen finish pass. Depth differences are converted to world
 // units with the orthographic camera's linear depth range. Paired horizon
@@ -879,7 +1016,7 @@ scene.add(sun,sky,sun.target);
 const hdr=renderer.extensions.has('EXT_color_buffer_float');
 const buffer=new T.WebGLRenderTarget(1,1,{
  type:hdr?T.HalfFloatType:T.UnsignedByteType,
- samples:Math.min(finishFx.samples,renderer.capabilities.maxSamples),
+ samples:Math.min(quality.samples,renderer.capabilities.maxSamples),
  depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
 });
 const composite=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -887,8 +1024,8 @@ const post=new T.ShaderMaterial({
  depthTest:false,depthWrite:false,
  uniforms:{beauty:{value:buffer.texture},depthMap:{value:buffer.depthTexture},
   texel:{value:new T.Vector2()},worldHeight:{value:1},depthSpan:{value:camera.far-camera.near},
-  focus:{value:1},dark:{value:0},ao:{value:finishFx.ao},reach:{value:finishFx.aoRange},
-  blur:{value:finishFx.edgeBlur},bloom:{value:finishFx.bloom}},
+  focus:{value:1},dark:{value:0},ao:{value:finishFx.ao*quality.ao},reach:{value:finishFx.aoRange},
+  blur:{value:finishFx.edgeBlur*quality.blur},bloom:{value:finishFx.bloom*quality.bloom}},
  vertexShader:`varying vec2 vUv;
  void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
@@ -967,9 +1104,9 @@ function lightScene(dt){
 }
 function renderWorld(){
  const y=camera.position.y;camera.position.y+=fx.shake;
- renderer.setRenderTarget(buffer);renderer.render(scene,camera);
+ renderer.setRenderTarget(quality.post?buffer:null);renderer.render(scene,camera);
  camera.position.y=y;camera.updateMatrixWorld();
- renderer.setRenderTarget(null);renderer.render(composite,lens)
+ if(quality.post){renderer.setRenderTarget(null);renderer.render(composite,lens)}
 }
 const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(.5,.5,1,12);
 
@@ -1075,7 +1212,9 @@ const dial=new T.CylinderGeometry(.5,.5,1,24).rotateX(Math.PI/2);
 // A continuous maple frame outside the playable surface, above a walnut table.
 function tabletop(){
  const style=V.board;
- const board=new T.Group();scene.add(board);
+ // Draw the opaque board and tabletop last. The depth test rejects wood
+ // and frame fragments already covered by terrain, roads or buildings.
+ const board=new T.Group();board.renderOrder=10;scene.add(board);
  function layer(geometry,material,y,casts=false){
   const piece=new T.Mesh(geometry,material);
   piece.position.y=y;piece.castShadow=casts;piece.receiveShadow=true;board.add(piece);return piece
@@ -1124,7 +1263,7 @@ function tabletop(){
   float edge=max(0.,length(max(q,0.))+min(0.,max(q.x,q.y))-.8);
   diffuseColor.rgb*=.78-.43*exp(-edge*1.65);`)
  };
- layer(new T.PlaneGeometry(640,640).rotateX(-Math.PI/2),wood,-1.15)
+ layer(new T.PlaneGeometry(640,640).rotateX(-Math.PI/2),wood,-1.15).renderOrder=12
 }
 tabletop();
 const obj=new T.Object3D(),color=new T.Color(),groups={};
@@ -1450,12 +1589,12 @@ function fit(smooth=false){
 }
 function resize(){
  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio,1.8);
- renderer.setPixelRatio(Math.min(dpr,Math.sqrt(finishFx.maxPixels/(W*H))));renderer.setSize(W,H);
- const size=renderer.getDrawingBufferSize(new T.Vector2());buffer.setSize(size.x,size.y);
+ renderer.setPixelRatio(Math.min(dpr,Math.sqrt(quality.pixels/(W*H))));renderer.setSize(W,H);
+ const size=renderer.getDrawingBufferSize(new T.Vector2());buffer.setSize(quality.post?size.x:1,quality.post?size.y:1);
  post.uniforms.texel.value.set(1/size.x,1/size.y);
  el('draw').width=Math.round(W*dpr);el('draw').height=Math.round(H*dpr);
  el('draw').style.width=W+'px';el('draw').style.height=H+'px';overlay.setTransform(dpr,0,0,dpr,0,0);
- if(mode==='menu')fit();else view()
+ if(mode==='menu')fit();else{view();toolHint(tool)}
 }
 function screen(x,y,z){pv.set(x,y,z).project(camera);return [(pv.x+1)*W/2,(1-pv.y)*H/2]}
 function world(x,y){ray.setFromCamera({x:x/W*2-1,y:1-y/H*2},camera);return ray.ray.intersectPlane(ground,new T.Vector3())}
@@ -1838,6 +1977,13 @@ function toyCar(c,viz,paint){
   obj.quaternion.copy(bodyQ);obj.scale.set(w,height,depth);obj.updateMatrix();
   m.setMatrixAt(m.count,obj.matrix);m.setColorAt(m.count++,color.set(col))
  }
+ if(H/zoom<quality.detail){
+  part('cars',0,.151,0,.226,.143,L,paint);
+  part('glass',0,.216+h*.41,f,.184,h,d,window);
+  part('cars',0,.211+h,f-.009,.179,.033,d*.7,v===1?ivory:paint);
+  part('beams',0,.163,L*.484,.145,.042,.022,'#fff5b4');
+  return
+ }
  part('cars',0,.142,0,.219,.114,L,paint);
  part('glass',0,.192+h*.5,f,.197,h,d,window);
  part('cars',0,.19+h,f-.009,.186,.035,d*.726,v===1?ivory:paint);
@@ -1854,6 +2000,12 @@ function toyCar(c,viz,paint){
  if(v===2)part('cars',0,.214,-.151,.214,.027,.05,ivory);
  part('cars',0,.128,L*.491,.114,.028,.022,dark)
 }
+// Details smaller than a pixel have simpler silhouettes at map scale.
+const nearFrame=new T.Vector3();
+function inFrame(x,z){
+ nearFrame.set(x,.26,z).project(camera);
+ return Math.abs(nearFrame.x)<1+4*H/(zoom*W)&&Math.abs(nearFrame.y)<1+4/zoom
+}
 function person(b,j,u=-1,c=null){
  const walking=u>=0,seed=b.id*39+j,r=(2-b.face)*Math.PI/2;
  const a=(j%5-2)*.154,f=.35+Math.floor(j/5)*.11;
@@ -1868,12 +2020,14 @@ function person(b,j,u=-1,c=null){
    scale=1-.94*softStep(.68,1,u)
   }else if(t%anim.wave<1)wave=Math.sin(Math.PI*(t%anim.wave))*(1.9+.43*Math.sin(t*20))
  }
+ if(!inFrame(x,z))return;
  const skin=j%2?'#aa6441':'#ffd09d',shirt=autos[j%5];
  function part(k,side,y,front,w,h,d,col,roll=0){
   put(k,x+(dz[b.face]*side+dx[b.face]*front)*scale,.074+y*scale+bob,z+(-dx[b.face]*side+dz[b.face]*front)*scale,w*scale,h*scale,d*scale,col,r,0,roll)
  }
  part('people',0,.091,0,.099,.12,.083,shirt);
  part('heads',0,.192,0,.117,.125,.114,skin);
+ if(H/zoom<quality.detail)return;
  part('heads',0,.236,-.014,.122,.061,.113,j%3?'#5c3429':'#343445');
  for(const s of [-1,1]){
   part('people',s*.025,.026,s*stride*.032,.038,.054,.047,'#273b50');
@@ -1950,7 +2104,9 @@ function fleet(){
  clear(moving);
  for(const c of town.cars){
   if(c.state!=='drive')continue;
-  toyCar(c,drawPose(c),autos[c.id%autos.length])
+  const pose=drawPose(c);
+  if(!inFrame(pose.x,pose.z))continue;
+  toyCar(c,pose,autos[c.id%autos.length])
 
  }
  pedestrians();liftBridge();
@@ -2096,13 +2252,16 @@ function toast(msg){el('toast').textContent=msg;el('toast').hidden=false;toastUn
 function setTool(k){
  tool=k;ghost=[];preview();
  for(const button of el('tools').children){
-  const a=button.dataset.tool;button.classList.toggle('on',a===k);button.classList.toggle('dim',!['disconnect','erase','road'].includes(a)&&!town.inventory[a])
+  const a=button.dataset.tool;button.setAttribute('aria-pressed',String(a===k));button.classList.toggle('on',a===k);button.classList.toggle('dim',!['disconnect','erase','road'].includes(a)&&!town.inventory[a])
  }
+ toolHint(k)
+}
+function toolHint(k){
  const msg={road:'Drag in 8 directions · end on + to connect',disconnect:'Drag across a link to cut it · tiles stay',erase:'Drag over roads to refund tiles',light:'Select a junction with 3–8 roads',ring:'Select a junction with 3–8 roads',fast:'Drag over roads for +50% speed',expand:'Click a building to expand it'};
  el('hint').textContent=(msg[k]||atlas[k]?.[2]||'')+(W>850?'  ·  Right-drag to pan  ·  Scroll to zoom':'')
 }
 function tools(){
- const names={...labels,...town.rules.tools};el('tools').innerHTML=Object.keys(names).map(k=>'<button data-tool="'+k+'" title="'+names[k]+'"><span class="row">'+icon(k)+(['disconnect','erase'].includes(k)?'':'<b id="n-'+k+'"></b>')+'</span>'+names[k]+'</button>').join('');
+ const names={...labels,...town.rules.tools};el('tools').style.setProperty('--cols',Math.ceil(Object.keys(names).length/2));el('tools').innerHTML=Object.keys(names).map(k=>'<button data-tool="'+k+'" title="'+names[k]+'"><span class="row">'+icon(k)+(['disconnect','erase'].includes(k)?'':'<b id="n-'+k+'"></b>')+'</span>'+names[k]+'</button>').join('');
  for(const b of el('tools').children)b.onclick=()=>{
   const k=b.dataset.tool;if(!['disconnect','erase','road'].includes(k)&&!town.inventory[k]){toast('No '+names[k].toLowerCase()+' left. Choose more next week.');return}
   sound('click');setTool(k)
@@ -2132,6 +2291,7 @@ function updateHUD(){
  info()
 }
 function speeds(){
+ el('pause').setAttribute('aria-label',paused?'Resume':'Pause');el('mute').setAttribute('aria-label',muted?'Enable sound':'Mute sound');
  el('pause').innerHTML=icon(paused?'play':'pause');el('pause').classList.toggle('on',paused);
  for(const b of document.querySelectorAll('[data-rate]'))b.classList.toggle('on',!paused&&+b.dataset.rate===rate);
  el('mute').innerHTML=icon(muted?'silent':'volume')
@@ -2141,7 +2301,7 @@ el('pause').onclick=toggle;
 for(const b of document.querySelectorAll('[data-rate]'))b.onclick=()=>{rate=+b.dataset.rate;paused=false;speeds()};
 el('mute').onclick=()=>{muted=!muted;if(muted)audioCtx?.suspend();else{enableAudio();ambient()};speeds();sound('click')};
 el('in').onclick=()=>zoomBy(.81);el('out').onclick=()=>zoomBy(1.23);el('center').onclick=()=>fit(true);
-function popup(html){el('dialog').innerHTML=html;el('modal').hidden=false}
+function popup(html){el('dialog').innerHTML=html;el('modal').hidden=false;el('dialog').scrollTop=0}
 function tutorial(k){
  const steps=[
  ['road','Draw the links','Drag in eight directions. Start or finish at a building or its + to connect it. Passing by keeps roads separate. Existing tiles link for free. Green marks new links, red marks invalid ones.'],
@@ -2387,14 +2547,14 @@ canvas.onpointerup=e=>{
  cancel()
 };
 addEventListener('keydown',e=>{
- if(e.repeat||mode!=='play')return;
+ if(e.repeat||mode!=='play'||settings.open)return;
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(e.code==='KeyM')el('mute').click();
  if(e.code==='KeyR'&&selected&&!drag){e.preventDefault();rotateSelected()}
  if(e.code==='Escape'){cancel();selected=null;info();setTool('road')}
 });
 addEventListener('blur',cancel);addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)audioCtx?.suspend();else if(!muted&&mode!=='atlas')audioCtx?.resume()});
+document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)audioCtx?.suspend();else if(!muted&&mode!=='atlas'&&!settings.open)audioCtx?.resume()});
 function demo(){
  const m=new Town();
  for(const [x,z,k] of [[20,18,'school'],[23,19,'hospital'],[18,22,'house'],[20,21,'house'],[24,22,'house'],[18,16,'house'],[21,16,'house'],[21,24,'house'],[15,21,'house']]){
@@ -2417,9 +2577,55 @@ function demo(){
  return m
 }
 let last=performance.now(),streetFrame=0,hudFrame=0;
+// The menu uses the native dialog for keyboard focus, Escape and focus return.
+// Changing quality leaves the town, input selection and simulation clock intact.
+const settings=el('settings');
+function graphicsUI(){
+ for(const button of settings.querySelectorAll('[data-level]')){
+  button.setAttribute('aria-pressed',String(button.dataset.level===profile.graphics))
+ }
+}
+function applyGraphics(name){
+ const next=V.graphics[name];if(!next)return;
+ profile.graphics=name;quality=next;
+ persist();graphicsUI();
+ if(sun.shadow.mapSize.x!==next.shadow){
+  sun.shadow.map?.dispose();sun.shadow.map=null;
+  sun.shadow.mapSize.set(next.shadow,next.shadow);
+  sun.shadow.radius=sh.radius*next.shadow/sh.resolution;
+  sun.shadow.needsUpdate=true
+ }
+ const samples=Math.min(next.samples,renderer.capabilities.maxSamples);
+ if(buffer.samples!==samples||!next.post){buffer.dispose();buffer.samples=samples}
+ post.uniforms.ao.value=finishFx.ao*next.ao;
+ post.uniforms.blur.value=finishFx.edgeBlur*next.blur;
+ post.uniforms.bloom.value=finishFx.bloom*next.bloom;
+ resize();shadowStamp=-Infinity
+}
+function graphicsMenu(){
+ if(settings.open)return;
+ cancel();graphicsUI();settings.showModal();
+ if(audioCtx?.state==='running')audioCtx.suspend()
+}
+for(const btn of document.querySelectorAll('[data-settings]'))btn.onclick=graphicsMenu;
+for(const btn of settings.querySelectorAll('[data-level]'))btn.onclick=()=>{
+ if(btn.dataset.level!==profile.graphics)applyGraphics(btn.dataset.level)
+};
+settings.onclose=()=>{
+ last=performance.now();
+ if(!muted&&mode==='play'&&!document.hidden)audioCtx?.resume();
+ sound('click')
+};
+settings.onclick=e=>{
+ if(e.target!==settings)return;
+ const r=settings.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)settings.close()
+};
+graphicsUI();
 function frame(now){
  const dt=Math.min(C.maxFrame,Math.max(0,(now-last)/1000));last=now;
- if(mode==='play'&&!paused&&!document.hidden){
+ if(document.hidden){requestAnimationFrame(frame);return}
+ if(mode==='play'&&!paused&&!settings.open){
   acc+=dt*rate;
   while(acc>=C.step&&mode==='play'){
    const score=town.score;snapshot();town.tick(C.step);observe(score);sampleTraffic();acc-=C.step;
@@ -2428,7 +2634,7 @@ function frame(now){
   if(town.events.length){if(town.events.includes('warning'))sound('warning');else if(town.events.includes('trip'))sound('trip');town.events.length=0;saveBest()}
   blend=clamp(acc/C.step,0,1);
   displayTime=Math.max(0,town.time-C.step*(1-blend))
- }else if(mode==='menu'&&!reduced.matches&&!document.hidden){
+ }else if(mode==='menu'&&!reduced.matches&&!settings.open){
   acc+=dt;
   while(acc>=C.step){
    for(const c of town.cars)if(c.state==='drive'){
@@ -2444,12 +2650,13 @@ function frame(now){
  }
  moveCamera(dt);decorateTick();
 
- if(revision!==town.revision){
+ const rebuilt=revision!==town.revision;
+ if(rebuilt){
   revision=town.revision;terrain();streets();structures()
  }else{
   if(fx.roadDirty||fx.roads.size||now-streetFrame>140){streets();streetFrame=now}
  }
- if(now-hudFrame>110&&mode!=='menu'){updateHUD();hudFrame=now}
+ if(now-hudFrame>110&&mode!=='menu'&&!settings.open){updateHUD();hudFrame=now}
  if(now>toastUntil)el('toast').hidden=true;
  animateLots();finishes.flood.emissiveIntensity=town.active&&town.map.theme==='metro'?4.5:nightMix.value*2;
  lightScene(dt);
@@ -2457,7 +2664,13 @@ function frame(now){
   const gain=town.map.ambient.gain*(town.active?1.7:1)*(paused?.3:1);
   if(gain!==ambience.target){ambience.gain.gain.setTargetAtTime(gain,audioCtx.currentTime,.3);ambience.target=gain}
  }
- fleet();renderWorld();badges();requestAnimationFrame(frame)
+ fleet();
+ // Cache the shadow atlas between refreshes, including during paused panning.
+ renderer.shadowMap.autoUpdate=false;
+ if(rebuilt||shadowStamp===-Infinity||((mode==='menu'||mode==='play'&&!paused)&&!settings.open&&now-shadowStamp>=1000/quality.shadowHz-.8)){
+  renderer.shadowMap.needsUpdate=true;shadowStamp=now
+ }
+ renderWorld();badges();requestAnimationFrame(frame)
 }
 town=demo();tools();resize();requestAnimationFrame(frame);
 </script>
